@@ -146,6 +146,8 @@ test: test-update-core test-update-win test-update-signature
 	./build/ninjutso_cable_test.exe
 	$(CXX) $(CXXFLAGS) tests/machenike_driver_test.cpp src/drivers/machenike.cpp -o build/machenike_driver_test.exe
 	./build/machenike_driver_test.exe
+	$(CXX) $(CXXFLAGS) tests/machenike_l8max_driver_test.cpp src/drivers/machenike_l8max.cpp -o build/machenike_l8max_driver_test.exe
+	./build/machenike_l8max_driver_test.exe
 	$(CXX) $(CXXFLAGS) tests/niceboy_driver_test.cpp src/drivers/niceboy.cpp -o build/niceboy_driver_test.exe
 	./build/niceboy_driver_test.exe
 	$(CXX) $(CXXFLAGS) tests/redragon_evision_driver_test.cpp src/drivers/redragon_evision.cpp -o build/redragon_evision_driver_test.exe

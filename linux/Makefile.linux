@@ -69,6 +69,7 @@ DRIVERS := \
     src/drivers/logitech_g435_0adf.cpp \
     src/drivers/logitech_g735.cpp \
     src/drivers/machenike.cpp \
+    src/drivers/machenike_l8max.cpp \
     src/drivers/maono.cpp \
     src/drivers/mchose.cpp \
     src/drivers/mchose_a5.cpp \

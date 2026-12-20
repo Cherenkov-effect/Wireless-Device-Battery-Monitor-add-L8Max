@@ -52,6 +52,7 @@ set(WB_PORTABLE_DRIVERS
     logitech_g435_0adf.cpp
     logitech_g735.cpp
     machenike.cpp
+    machenike_l8max.cpp
     maono.cpp
     mchose.cpp
     mchose_a5.cpp

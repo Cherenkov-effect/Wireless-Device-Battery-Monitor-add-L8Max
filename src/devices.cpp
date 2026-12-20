@@ -182,6 +182,7 @@ std::vector<DeviceStatus> PollAllDevices() {
     PollMaono(ctx);  // MAONO PD200W receiver (352F:040E), experimental battery query
     PollPressPlayIcarus(ctx);
     PollMl903Nearlink(ctx);
+    PollMachenikeL8Max(ctx);  // 369B is shared with ML903; the exact L8-family PID table keeps the queries separate
     PollHidBatteryClass(ctx);
     PollHeadsetControl(ctx);
     PollJblSpeaker(ctx);  // before the Bluetooth fallback, which skips devices already listed by name

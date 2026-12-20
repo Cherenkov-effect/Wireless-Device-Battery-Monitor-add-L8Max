@@ -1,0 +1,93 @@
+// Machenike L8 Max (369B:0044 / 369B:0043) and related ITON 369B mice.
+//
+// Read-only protocol from the official L8 Driver's Iton_HIDMOU_Com_x86.dll:
+// report_device_status (0x50). Hardware-tested on an L8 Max, firmware 1.0.55.
+//
+//   Output, 64 bytes: A0 50 00 ...
+//   Input,  64 bytes: A1 50 <mode> ... <percent> ... <firmware>
+//
+// The battery percentage is reply[8]. A sleeping or unlinked device replies with
+// zeroes after A1 50 and is ignored. See docs/machenike_l8max.md for captures.
+
+#include "drivers.h"
+
+namespace {
+
+constexpr USHORT kVendor = 0x369B;
+constexpr USHORT kUsagePage = 0xFFA0;
+constexpr USHORT kUsage = 0x0002;
+constexpr size_t kReportLength = 64;
+constexpr int kTimeoutMs = 500;
+
+// PID table used by the official L8 driver. The L8 Max switches between 0043 and 0044;
+// the other entries share this status protocol but are untested here. Keeping the
+// exact table avoids probing unrelated 369B devices such as the ML903 NearLink mice.
+bool IsL8FamilyPid(USHORT pid) {
+    switch (pid) {
+    case 0x00A3: case 0x00B4: case 0x0013: case 0x0014:
+    case 0x0053: case 0x0054: case 0x0043: case 0x0044:
+    case 0x0133: case 0x0154: case 0x0123: case 0x0144:
+        return true;
+    default:
+        return false;
+    }
+}
+
+bool IsStatusCollection(const HidColl& c) {
+    return c.page() == kUsagePage && c.usage() == kUsage &&
+           c.inLen() == kReportLength && c.outLen() == kReportLength;
+}
+
+bool QueryBattery(const HidColl& collection, BYTE& percent) {
+    HidDev d;
+    if (!d.Open(collection)) return false;
+    d.Flush();
+
+    std::vector<BYTE> request(kReportLength, 0);
+    request[0] = 0xA0;
+    request[1] = 0x50;
+
+    std::vector<BYTE> reply;
+    bool written = false;
+    int n = d.WriteAndRead(request, reply, kTimeoutMs, &written);
+    if (!written || n != static_cast<int>(kReportLength) || reply.size() != kReportLength) return false;
+    if (reply[0] != 0xA1 || reply[1] != 0x50) return false;
+    if (reply[2] == 0 && reply[3] == 0) return false;  // sleeping / no live link
+    if (reply[8] > 100) return false;
+
+    percent = reply[8];
+    return true;
+}
+
+std::wstring StableBaseKey(USHORT pid) {
+    // The L8 Max may enumerate as either PID; keep history and settings attached across that change.
+    if (pid == 0x0043 || pid == 0x0044) return L"machenike:l8max";
+    return L"machenike:l8max:" + std::to_wstring(pid);
+}
+
+}  // namespace
+
+void PollMachenikeL8Max(PollContext& ctx) {
+    for (auto [vid, pid] : ctx.Products(kVendor)) {
+        if (!IsL8FamilyPid(pid)) continue;
+
+        for (const HidColl* c : ctx.Find(vid, pid, [](const HidColl& item) { return IsStatusCollection(item); })) {
+            // Reserve the known product even when it is asleep or the transport fails, so a
+            // generic fallback never reports the receiver as an unsupported device.
+            ctx.Claim(vid, pid);
+
+            BYTE percent = 0;
+            if (!QueryBattery(*c, percent)) break;  // one bounded query per product
+
+            DeviceStatus s;
+            s.key = ctx.StableKey(StableBaseKey(pid));
+            s.name = HidProduct(*c);
+            if (s.name.empty()) s.name = (pid == 0x0043 || pid == 0x0044) ? L"Machenike L8 Max" : L"Machenike L8";
+            s.kind = DeviceKind::Mouse;
+            s.via = L"2.4 GHz receiver";
+            s.percent = percent;
+            ctx.Add(s, vid, pid);
+            break;  // one exact status collection per product
+        }
+    }
+}
