@@ -74,9 +74,9 @@ std::wstring Connected(USHORT pid, const std::vector<BYTE>& response, int percen
     CHECK(opens == 1 && flushes == 1 && requests == 1);
     if (ctx.out.size() == 1) {
         const auto& s = ctx.out[0];
-        CHECK(s.name == L"L8 Max");
+        CHECK(s.name == L"Machenike L8 Max");
         CHECK(s.kind == DeviceKind::Mouse);
-        CHECK(s.via == L"2.4 GHz receiver");
+        CHECK(s.via == L"NearLink receiver");
         CHECK(s.percent == percent && s.connected && !s.asleep);
         return s.key;
     }
@@ -137,6 +137,14 @@ int main() {
     product = L"";
     PollMachenikeL8Max(ctx);
     CHECK(ctx.out.size() == 1 && ctx.out[0].name == L"Machenike L8 Max");
+
+    current = "existing Machenike or Chinese brand prefix is not duplicated";
+    for (const wchar_t* branded : { L"Machenike L8 Max", L"机械师 L8 Max" }) {
+        ctx = Context();
+        product = branded;
+        PollMachenikeL8Max(ctx);
+        CHECK(ctx.out.size() == 1 && ctx.out[0].name == branded);
+    }
 
     current = "sleeping reply is claimed but not added";
     ctx = Context();

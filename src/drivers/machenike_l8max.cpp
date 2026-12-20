@@ -65,6 +65,13 @@ std::wstring StableBaseKey(USHORT pid) {
     return L"machenike:l8max:" + std::to_wstring(pid);
 }
 
+std::wstring DisplayName(const HidColl& collection, USHORT pid) {
+    std::wstring name = HidProduct(collection);
+    if (name.empty()) return (pid == 0x0043 || pid == 0x0044) ? L"Machenike L8 Max" : L"Machenike L8";
+    if (name.rfind(L"Machenike", 0) == 0 || name.rfind(L"机械师", 0) == 0) return name;
+    return L"Machenike " + name;
+}
+
 }  // namespace
 
 void PollMachenikeL8Max(PollContext& ctx) {
@@ -81,10 +88,9 @@ void PollMachenikeL8Max(PollContext& ctx) {
 
             DeviceStatus s;
             s.key = ctx.StableKey(StableBaseKey(pid));
-            s.name = HidProduct(*c);
-            if (s.name.empty()) s.name = (pid == 0x0043 || pid == 0x0044) ? L"Machenike L8 Max" : L"Machenike L8";
+            s.name = DisplayName(*c, pid);
             s.kind = DeviceKind::Mouse;
-            s.via = L"2.4 GHz receiver";
+            s.via = L"NearLink receiver";
             s.percent = percent;
             ctx.Add(s, vid, pid);
             break;  // one exact status collection per product
