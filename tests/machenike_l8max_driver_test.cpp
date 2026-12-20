@@ -65,7 +65,8 @@ PollContext Context(USHORT pid = 0x0044) {
     return ctx;
 }
 
-std::wstring Connected(USHORT pid, const std::vector<BYTE>& response, int percent) {
+std::wstring Connected(USHORT pid, const std::vector<BYTE>& response, int percent,
+                       const wchar_t* via = L"NearLink receiver", bool charging = false) {
     auto ctx = Context(pid);
     reply = response;
     PollMachenikeL8Max(ctx);
@@ -76,8 +77,9 @@ std::wstring Connected(USHORT pid, const std::vector<BYTE>& response, int percen
         const auto& s = ctx.out[0];
         CHECK(s.name == L"Machenike L8 Max");
         CHECK(s.kind == DeviceKind::Mouse);
-        CHECK(s.via == L"NearLink receiver");
+        CHECK(s.via == via);
         CHECK(s.percent == percent && s.connected && !s.asleep);
+        CHECK(s.charging == charging);
         return s.key;
     }
     return L"";
@@ -120,6 +122,15 @@ int main() {
     Connected(0x0044, captured, 32);
     CHECK(productReads == 1);
 
+    current = "captured wired charging reply reports 60% over USB cable";
+    const std::vector<BYTE> wiredCapture = {
+        0xA1, 0x50, 0x02, 0x03, 0x0D, 0x02, 0x04, 0x25, 0xBC, 0x44, 0x03, 0x04,
+        0x02, 0x06, 0x04, 0x01, 0x00, 0x37, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+    };
+    std::wstring wiredKey = Connected(0x0043, wiredCapture, 60, L"USB cable", true);
+    CHECK(wiredKey == L"machenike:l8max");
+
     current = "PID 0043 is the same L8 Max identity across enumeration changes";
     std::wstring key44 = Connected(0x0044, ValidReply(44), 44);
     std::wstring key43 = Connected(0x0043, ValidReply(43), 43);
@@ -131,6 +142,16 @@ int main() {
     current = "zero and full percentages are valid";
     Connected(0x0044, ValidReply(0), 0);
     Connected(0x0044, ValidReply(100), 100);
+
+    current = "wired charging flag combines with zero and full percentages";
+    auto zeroCharging = ValidReply(0);
+    zeroCharging[2] = 0x02;
+    zeroCharging[8] = 0x80;
+    Connected(0x0043, zeroCharging, 0, L"USB cable", true);
+    auto fullCharging = ValidReply(0);
+    fullCharging[2] = 0x02;
+    fullCharging[8] = 0xE4;
+    Connected(0x0043, fullCharging, 100, L"USB cable", true);
 
     current = "missing product string gets a stable display name";
     auto ctx = Context();
@@ -154,12 +175,30 @@ int main() {
     PollMachenikeL8Max(ctx);
     CHECK(ctx.out.empty() && ctx.IsClaimed(0x369B, 0x0044) && requests == 1);
 
+    current = "zero status is ignored even when later bytes contain a stale percentage";
+    auto stale = ValidReply(47);
+    stale[2] = 0x00;
+    ctx = Context();
+    reply = stale;
+    PollMachenikeL8Max(ctx);
+    CHECK(ctx.out.empty() && ctx.IsClaimed(0x369B, 0x0044) && requests == 1);
+
+    current = "unknown transport status is ignored";
+    auto unknownTransport = ValidReply(47);
+    unknownTransport[2] = 0x03;
+    ctx = Context();
+    reply = unknownTransport;
+    PollMachenikeL8Max(ctx);
+    CHECK(ctx.out.empty() && ctx.IsClaimed(0x369B, 0x0044) && requests == 1);
+
     current = "malformed replies are ignored";
     struct BadReply { const char* label; std::vector<BYTE> data; int length; };
     std::vector<BadReply> bad;
     auto wrongReport = ValidReply(); wrongReport[0] = 0xA2; bad.push_back({ "report id", wrongReport, -1 });
     auto wrongCommand = ValidReply(); wrongCommand[1] = 0x51; bad.push_back({ "command", wrongCommand, -1 });
     auto badPercent = ValidReply(); badPercent[8] = 101; bad.push_back({ "percent", badPercent, -1 });
+    auto badChargingPercent = ValidReply(); badChargingPercent[2] = 0x02; badChargingPercent[8] = 0xE5;
+    bad.push_back({ "charging percent", badChargingPercent, -1 });
     auto shortReply = ValidReply(); shortReply.resize(63); bad.push_back({ "size", shortReply, -1 });
     auto shortRead = ValidReply(); bad.push_back({ "read count", shortRead, 63 });
     for (const auto& item : bad) {

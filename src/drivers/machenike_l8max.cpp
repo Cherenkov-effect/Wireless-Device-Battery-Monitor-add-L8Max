@@ -1,13 +1,15 @@
-// Machenike L8 Max (369B:0044 / 369B:0043) and related ITON 369B mice.
+// Machenike L8 Max (369B:0044 / 369B:0043) and related ITON 369B mice, on the NearLink
+// receiver or a USB cable.
 //
 // Read-only protocol from the official L8 Driver's Iton_HIDMOU_Com_x86.dll:
 // report_device_status (0x50). Hardware-tested on an L8 Max, firmware 1.0.55.
 //
 //   Output, 64 bytes: A0 50 00 ...
-//   Input,  64 bytes: A1 50 <mode> ... <percent> ... <firmware>
+//   Input,  64 bytes: A1 50 <mode> ... <battery/flags> ... <firmware>
 //
-// The battery percentage is reply[8]. A sleeping or unlinked device replies with
-// zeroes after A1 50 and is ignored. See docs/machenike_l8max.md for captures.
+// reply[2] selects the transport: 1 = NearLink receiver, 2 = USB cable; zero is asleep/unlinked.
+// reply[8] bit 7 is the charging flag and bits 0..6 are the battery percentage. A wired capture
+// (A1 50 02 ... BC ...) therefore reports 60% while charging. See docs/machenike_l8max.md.
 
 #include "drivers.h"
 
@@ -38,7 +40,13 @@ bool IsStatusCollection(const HidColl& c) {
            c.inLen() == kReportLength && c.outLen() == kReportLength;
 }
 
-bool QueryBattery(const HidColl& collection, BYTE& percent) {
+struct Reading {
+    BYTE percent = 0;
+    bool charging = false;
+    bool wired = false;
+};
+
+bool QueryBattery(const HidColl& collection, Reading& reading) {
     HidDev d;
     if (!d.Open(collection)) return false;
     d.Flush();
@@ -52,10 +60,13 @@ bool QueryBattery(const HidColl& collection, BYTE& percent) {
     int n = d.WriteAndRead(request, reply, kTimeoutMs, &written);
     if (!written || n != static_cast<int>(kReportLength) || reply.size() != kReportLength) return false;
     if (reply[0] != 0xA1 || reply[1] != 0x50) return false;
-    if (reply[2] == 0 && reply[3] == 0) return false;  // sleeping / no live link
-    if (reply[8] > 100) return false;
+    if (reply[2] != 1 && reply[2] != 2) return false;  // sleeping, unlinked, or an unknown transport
+    const BYTE percent = reply[8] & 0x7F;
+    if (percent > 100) return false;
 
-    percent = reply[8];
+    reading.percent = percent;
+    reading.charging = (reply[8] & 0x80) != 0;
+    reading.wired = reply[2] == 2;
     return true;
 }
 
@@ -83,15 +94,16 @@ void PollMachenikeL8Max(PollContext& ctx) {
             // generic fallback never reports the receiver as an unsupported device.
             ctx.Claim(vid, pid);
 
-            BYTE percent = 0;
-            if (!QueryBattery(*c, percent)) break;  // one bounded query per product
+            Reading reading;
+            if (!QueryBattery(*c, reading)) break;  // one bounded query per product
 
             DeviceStatus s;
             s.key = ctx.StableKey(StableBaseKey(pid));
             s.name = DisplayName(*c, pid);
             s.kind = DeviceKind::Mouse;
-            s.via = L"NearLink receiver";
-            s.percent = percent;
+            s.via = reading.wired ? L"USB cable" : L"NearLink receiver";
+            s.percent = reading.percent;
+            s.charging = reading.charging;
             ctx.Add(s, vid, pid);
             break;  // one exact status collection per product
         }
