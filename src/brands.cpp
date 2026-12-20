@@ -29,6 +29,12 @@ const BrandStyle kBrands[] = {
     { Accent::Wobkey,       L"Wobkey",       {  45,  96, 255 }, {  24,  63, 199 } },  // #2D60FF
     { Accent::Ardor,        L"Ardor",        { 228,   2,  44 }, { 189,   1,  36 } },  // logo #E4022C
     { Accent::EightBitDo,   L"8BitDo",       { 214,  80, 220 }, { 160,  30, 170 } },  // purple-pink #D650DC
+    // Flydigi logo: https://www.flydigi.com/assets/index/images/about/logo.png (#0074FF).
+    // Light #0063D9 keeps the hue and reaches 5.00:1 on #F3F3F3.
+    { Accent::Flydigi,      L"Flydigi",      {   0, 116, 255 }, {   0,  99, 217 } },
+    // Machenike logo: https://cdn.machenike.com/upload/config/2026032709154795489.png (#FF7E27).
+    // Light #CC631C keeps the hue and reaches 3.52:1 on #F3F3F3.
+    { Accent::Machenike,    L"Machenike",    { 255, 126,  39 }, { 204,  99,  28 } },
 };
 
 std::wstring Lower(std::wstring s) {
@@ -72,6 +78,8 @@ const KeyRule kKeys[] = {
     { L"wobkey:", Accent::Wobkey },
     { L"xenta:", Accent::Ardor },
     { L"8bitdo:", Accent::EightBitDo },
+    { L"flydigi:", Accent::Flydigi },
+    { L"machenike:", Accent::Machenike },
 };
 
 // Vendor ids that only one of these brands uses. Shared ones are left to the name check:
@@ -92,6 +100,7 @@ const VidRule kVids[] = {
     { 0x0ECB, Accent::Jbl },
     { 0x2516, Accent::CoolerMaster },
     { 0x28DE, Accent::Steam },
+    { 0x37D7, Accent::Flydigi },
 };
 
 enum class How { Contains, Word, Prefix, Exact };
@@ -123,6 +132,8 @@ const NameRule kNames[] = {
     { L"cooler master", How::Contains, Accent::CoolerMaster }, { L"coolermaster", How::Contains, Accent::CoolerMaster },
     { L"steam controller", How::Contains, Accent::Steam },
     { L"redragon", How::Contains, Accent::Redragon },
+    { L"flydigi", How::Contains, Accent::Flydigi }, { L"飞智", How::Contains, Accent::Flydigi },
+    { L"machenike", How::Contains, Accent::Machenike }, { L"机械师", How::Contains, Accent::Machenike },
 };
 
 bool Matches(const std::wstring& n, const NameRule& r) {

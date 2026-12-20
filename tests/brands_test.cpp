@@ -1,9 +1,38 @@
 // Brand recognition: driver key, vendor id, name, and the look-alikes that must stay plain.
 #include <cstdio>
+#include <cmath>
 
 #include "../src/brands.h"
 
 static int failures = 0;
+
+static double LinearChannel(unsigned char value) {
+    const double c = value / 255.0;
+    return c <= 0.04045 ? c / 12.92 : std::pow((c + 0.055) / 1.055, 2.4);
+}
+
+static double Luminance(BrandColor c) {
+    return 0.2126 * LinearChannel(c.r) + 0.7152 * LinearChannel(c.g) + 0.0722 * LinearChannel(c.b);
+}
+
+static double ContrastOnLight(BrandColor c) {
+    const double background = 0.896;  // #F3F3F3
+    return (background + 0.05) / (Luminance(c) + 0.05);
+}
+
+static void ExpectBrand(Accent accent, const wchar_t* name, BrandColor dark, BrandColor light, double minContrast) {
+    const BrandStyle& style = StyleOf(accent);
+    if (style.accent != accent || std::wstring(style.name) != name ||
+        style.dark.r != dark.r || style.dark.g != dark.g || style.dark.b != dark.b ||
+        style.light.r != light.r || style.light.g != light.g || style.light.b != light.b) {
+        fwprintf(stderr, L"FAIL: style mismatch for %ls\n", name);
+        ++failures;
+    }
+    if (ContrastOnLight(light) < minContrast) {
+        fwprintf(stderr, L"FAIL: %ls light color contrast %.2f < %.2f\n", name, ContrastOnLight(light), minContrast);
+        ++failures;
+    }
+}
 
 static void Expect(const wchar_t* key, const wchar_t* name, unsigned short vid, DeviceKind kind, Accent want) {
     DeviceStatus s;
@@ -45,6 +74,9 @@ int main() {
     Expect(L"endorfy:celeris-1800", L"ENDORFY Celeris 1800", 0x3738, K::Keyboard, Accent::Endorfy);
     Expect(L"endorfy:viro", L"ENDORFY Viro Wireless", 0x3738, K::Headset, Accent::Endorfy);
     Expect(L"redragon:fa7e", L"Invader Pro", 0, K::Mouse, Accent::Redragon);
+    Expect(L"flydigi:2501", L"Flydigi Apex 5", 0x37D7, K::Gamepad, Accent::Flydigi);
+    Expect(L"machenike:l8max", L"Machenike L8 Max", 0x369B, K::Mouse, Accent::Machenike);
+    Expect(L"machenike:l7", L"Machenike L7 Arctic / L7 Mix", 0x248A, K::Mouse, Accent::Machenike);
     // Vendor ids (HeadsetControl and plain Bluetooth / HID devices).
     Expect(L"hsc:1038:12e0", L"Arctis Nova 7", 0x1038, K::Headset, Accent::SteelSeries);
     Expect(L"hsc:1b1c:0a6b", L"Void Wireless", 0x1B1C, K::Headset, Accent::Corsair);
@@ -62,6 +94,10 @@ int main() {
     Expect(L"bt:{x}", L"Jabra Elite 8 Active", 0, K::Headset, Accent::Jabra);
     Expect(L"bt:{x}", L"Aerox 5 Wireless", 0, K::Mouse, Accent::SteelSeries);
     Expect(L"aula:3554:fa09", L"Redragon Horus Pro", 0x3554, K::Keyboard, Accent::Redragon);
+    Expect(L"bt:{x}", L"Flydigi Vader 5 Pro", 0, K::Gamepad, Accent::Flydigi);
+    Expect(L"bt:{x}", L"飞智游戏手柄", 0, K::Gamepad, Accent::Flydigi);
+    Expect(L"bt:{x}", L"机械师 L8 Max", 0, K::Mouse, Accent::Machenike);
+    Expect(L"hsc:37d7:2501", L"Gamepad", 0x37D7, K::Gamepad, Accent::Flydigi);
     // Look-alikes that must stay plain.
     Expect(L"bt:{x}", L"HP 430 Multi-Device Mouse", 0x03F0, K::Mouse, Accent::None);
     Expect(L"bt:{x}", L"Surface Precision Mouse", 0x045E, K::Mouse, Accent::None);
@@ -70,6 +106,12 @@ int main() {
     Expect(L"bt:{x}", L"Progress Mouse", 0, K::Mouse, Accent::None);
     Expect(L"bt:{x}", L"Bose QC Ultra Headphones", 0, K::Headset, Accent::None);
     Expect(L"bt:{x}", L"Pixel Buds Pro", 0, K::Headset, Accent::None);
+    Expect(L"bt:{x}", L"Unknown 369B mouse", 0x369B, K::Mouse, Accent::None);
+    Expect(L"bt:{x}", L"Unknown 248A mouse", 0x248A, K::Mouse, Accent::None);
+
+    // Official logo colors and accessible light-background shades.
+    ExpectBrand(Accent::Flydigi, L"Flydigi", { 0, 116, 255 }, { 0, 99, 217 }, 3.0);
+    ExpectBrand(Accent::Machenike, L"Machenike", { 255, 126, 39 }, { 204, 99, 28 }, 3.0);
 
     if (failures) {
         fwprintf(stderr, L"%d brand test(s) failed\n", failures);

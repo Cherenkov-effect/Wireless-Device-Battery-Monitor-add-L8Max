@@ -3576,6 +3576,8 @@ std::vector<DeviceStatus> DemoDevices() {
         make(L"jbl:demo", L"JBL Quantum 910", DeviceKind::Headset, 70, 0x0ECB, false),
         make(L"coolermaster:demo", L"Cooler Master MM712", DeviceKind::Mouse, 12, 0x2516, false),
         make(L"steam:demo", L"Steam Controller", DeviceKind::Gamepad, 50, 0x28DE, true),
+        make(L"flydigi:2501", L"Flydigi Apex 5", DeviceKind::Gamepad, 86, 0x37D7, false),
+        make(L"machenike:l8max", L"Machenike L8 Max", DeviceKind::Mouse, 72, 0x369B, false),
         make(L"bt:demo-plain", L"Bluetooth Headphones", DeviceKind::Headset, 100, 0, true),  // charging at 100%: fully charged
     };
     DeviceStatus offline = make(L"demo:offline-receiver", L"Offline wireless headset", DeviceKind::Headset, -1, 0, false);

@@ -8,6 +8,7 @@ enum class Accent {
     None,
     Razer, Logitech, SteelSeries, Corsair, HyperX, Rog, Zowie,
     PlayStation, Xbox, Galaxy, Apple, Jabra, Jbl, CoolerMaster, Steam, Endorfy, Redragon, Wobkey, Ardor, EightBitDo,
+    Flydigi, Machenike,
 };
 
 struct BrandColor { unsigned char r, g, b; };

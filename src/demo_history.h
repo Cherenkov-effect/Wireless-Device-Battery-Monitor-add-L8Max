@@ -41,6 +41,8 @@ inline std::vector<Sample> DemoSamples(const std::wstring& key, int64_t now) {
         {L"jbl:demo",          70,  8,  5, 0, DemoTrend::Discharging, 47}, // ~5d
         {L"coolermaster:demo", 12,  6,  9, 0, DemoTrend::Discharging, 59}, // ~8h
         {L"steam:demo",        50,  8,  8, 0, DemoTrend::Charging,     71},
+        {L"flydigi:2501",      86,  9,  7, 0, DemoTrend::Discharging,  95}, // ~10d
+        {L"machenike:l8max",   72,  4, 12, 0, DemoTrend::Discharging, 107}, // ~4d
         {L"bt:demo-plain",    100,  8,  0, 0, DemoTrend::Charging,     83},
     };
 

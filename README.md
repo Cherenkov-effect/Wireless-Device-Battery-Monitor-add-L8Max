@@ -42,9 +42,10 @@ Battery levels of your wireless mouse, headset, keyboard and controller, right o
 - **Several monitors:** the widget shows on every monitor's taskbar, next to its clock, so it stays visible while a game runs fullscreen. *Position on the taskbar → Show the widget on* in *Display settings* picks *All monitors*, *Main monitor only*, or one display (e.g. only *Display 3*). **DisplayFusion (untested):** while DisplayFusion shows its own taskbars, *Show the widget on* also offers *Also on DisplayFusion taskbars* (off by default), which puts the strip on DisplayFusion's taskbars on monitors without a Windows taskbar, near the right end of the bar.
 - **More display options:** *Battery style* in *Display settings* picks *Icon*, *Icon (compact, percentage)* (each icon over its level, to save width), *Icon (compact, bar)* (each icon over its level bar only, no number), *Ring* (the device icon inside a ring that fills with the charge), *Tray (device icon)* or *Tray (battery percentage)* (tray icons, below); every level has a thin bar under it (blue while charging, red when low); *Brand colors* shows known brands in their color (Razer green, HyperX red, ...); two devices of the same kind get a tiny caption so they can be told apart; left and right taskbars get a column of devices.
 - **Languages:** English, العربية, Deutsch, Español, فارسی, Français, עברית, 日本語, 한국어, Magyar, O'zbekcha, Polski, Português (Brasil), Русский, Svenska, Tiếng Việt, ภาษาไทย, Türkçe, Українська, 简体中文 and 繁體中文. The app follows the Windows display language; *Language* in the menu picks another one. See [Translations](#translations) to add or improve a language.
-- **Brand colors:** devices of 15 known brands get their maker's color, with a soft glow and a thin level bar under the
+- **Brand colors:** devices of 22 known brands get their maker's color, with a soft glow and a thin level bar under the
   percentage: Razer green, Logitech blue, SteelSeries orange, Corsair yellow, HyperX / ROG / ZOWIE red, PlayStation,
-  Xbox, Samsung, Apple, Jabra, JBL, Cooler Master, Steam and 8BitDo (purple-pink). Each color has a dark- and a light-taskbar shade. The brand
+  Xbox, Samsung, Apple, Jabra, JBL, Cooler Master, Steam, ENDORFY, Redragon, Wobkey, Ardor, 8BitDo, Flydigi blue and
+  Machenike orange. Each color has a dark- and a light-taskbar shade. The brand
   comes from the driver that found the device, then the vendor ID, then the name; colors and rules are in
   `src/brands.cpp`. The ring style uses the same colors and glow for its icons (a device's own color still comes first). Turn it off with *Brand colors* in the menu.
 
@@ -679,8 +680,8 @@ The protocols come from these projects' research:
 software, but anything you distribute that is based on it must be released under the same license,
 with its source code.
 | **Sony PULSE Explore** | PULSE Explore earbuds on the PlayStation Link USB adapter (`054C:0ECC`, tested); left and right levels in the tooltip. Charging state and the case level are not read; the PULSE Elite headset on the same adapter is not covered | Read-only feature reports `82` / `A0` / `B0` on `FF01:0020`, as polled by the PlayStation Link PC app; `B0` byte 55 = left (low nibble) and right (high nibble) level on a 0-15 scale |
-- **Brand colors:** devices of 16 known brands get their maker's color, with a soft glow and a thin level bar under the
-  Xbox, Samsung, Apple, Jabra, JBL, Cooler Master, Steam and Wobkey. Each color has a dark- and a light-taskbar shade. The brand
+- **Brand colors:** devices of 22 known brands get their maker's color, with a soft glow and a thin level bar under the
+  Xbox, Samsung, Apple, Jabra, JBL, Cooler Master, Steam, Wobkey, Flydigi and Machenike. Each color has a dark- and a light-taskbar shade. The brand
 | **Wobkey** | Rainy75 V2 keyboard on its 2.4 GHz receiver (`36B0:3071`, tested) or USB cable (`36B0:3075`, tested) | Passive `0xBB` battery telemetry every ~5 s on `FF60:0061` (read-only), with charging state |
 - **Keychron keyboards:** with stock firmware they only report their battery over Bluetooth (shown via the Bluetooth support). Over the 2.4 GHz receiver or the cable they need firmware with the battery patch ([docs/keychron_keyboard_firmware/README.md](docs/keychron_keyboard_firmware/README.md); Q6 Ultra 8K: [q6_ultra_8k.md](docs/keychron_keyboard_firmware/q6_ultra_8k.md)); updating the keyboard from Keychron Launcher removes it. Keychron mice are supported.
 - [Keychron/zmk](https://github.com/Keychron/zmk) (branch `rtl8762g`): the Ultra 8K keyboards' raw HID commands
