@@ -8,8 +8,10 @@
 //   Input,  64 bytes: A1 50 <mode> ... <battery/flags> ... <firmware>
 //
 // reply[2] selects the transport: 1 = NearLink receiver, 2 = USB cable; zero is asleep/unlinked.
-// reply[8] bit 7 is the charging flag and bits 0..6 are the battery percentage. A wired capture
-// (A1 50 02 ... BC ...) therefore reports 60% while charging. See docs/machenike_l8max.md.
+// reply[8] bit 7 is the charging flag and, outside wired charging, bits 0..6 are the battery
+// percentage. Wired charging replies (A1 50 02 ... BC ...) carry a fixed 60 in the low bits even
+// when the mouse was just at 20-something percent; switching to NearLink then exposed the real
+// level. Do not present that field as a live percentage. See docs/machenike_l8max.md.
 
 #include "drivers.h"
 
@@ -102,7 +104,10 @@ void PollMachenikeL8Max(PollContext& ctx) {
             s.name = DisplayName(*c, pid);
             s.kind = DeviceKind::Mouse;
             s.via = reading.wired ? L"USB cable" : L"NearLink receiver";
-            s.percent = reading.percent;
+            // The low seven bits are a fixed 60 field in wired charging captures, not a usable
+            // battery reading. Leave the percentage unknown so the UI keeps only the last valid
+            // level and history records nothing until the mouse returns a trustworthy reply.
+            s.percent = (reading.wired && reading.charging) ? -1 : reading.percent;
             s.charging = reading.charging;
             ctx.Add(s, vid, pid);
             break;  // one exact status collection per product

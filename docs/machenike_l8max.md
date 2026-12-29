@@ -43,7 +43,7 @@ A1 50 01 03 0D 02 04 25 20 44 03 04 02 06 04 01 00 37 ...
 | `r[1]` | Command echo | `50` |
 | `r[2]` | Link mode: 0 = asleep/unlinked, 1 = NearLink receiver, 2 = USB cable | `01` |
 | `r[3]` | Status companion field, zero while asleep | `03` |
-| `r[8]` | Battery in bits 0–6 (0–100%); bit 7 = charging | `20` = 32%, not charging |
+| `r[8]` | Bit 7 = charging; bits 0–6 = battery percentage only when the reply is usable | `20` = 32%, not charging |
 | `r[15..17]` | Firmware version | `01 00 37` = 1.0.55 |
 
 The other documented fields are not needed for the battery reading. A sleeping or unlinked device
@@ -57,14 +57,25 @@ icons:
 A1 50 02 03 0D 02 04 25 BC 44 03 04 02 06 04 01 00 37 ...
 ```
 
-Here mode `02` selects the USB cable and `BC` = `0x80 | 0x3C` reports 60% while charging. The same
-encoding leaves the receiver's non-charging readings at `0x00`–`0x64`.
+Here mode `02` selects the USB cable and `BC` = `0x80 | 0x3C`. The high bit establishes charging,
+but repeated readings showed that the low bits are not a live battery percentage on this path.
+
+On firmware 1.0.55 the mouse reported a flat 60% throughout wired charging. Plugging the cable in
+at 20-something percent made the reading jump immediately to 60%; switching back to NearLink then
+reported 98%. The same wired plateau recurred in later charging sessions. The receiver's ordinary
+discharging readings, by contrast, form smooth curves from 100% downwards. `BC` therefore means
+"charging on the USB cable"; its low seven bits must not be recorded or displayed as 60% state of
+charge.
 
 ## Behavior
 
 - Only the `A0 50` status query is sent.
 - The display name is `Machenike L8 Max`; the raw product string only contains `L8 Max`.
 - The link label comes from reply byte 2, and the charging state comes from bit 7 of byte 8.
+- A wired charging reply sets charging and leaves the percentage unknown. The UI keeps the last
+  valid percentage dimmed, records no new history sample, and makes no charge-time, runtime or low-
+  or full-charge estimate from the fixed wired value. With no previous valid reading it shows only the
+  compact charging state on the taskbar, without adding explanatory text.
 - The operation uses a 500 ms bounded request/response timeout.
 - A matching receiver/product is reserved after transport failure so generic fallbacks do not
   misreport it; no battery entry is added until a valid awake reply arrives.
@@ -76,6 +87,8 @@ encoding leaves the receiver's non-charging readings at `0x00`–`0x64`.
 On the development machine the receiver enumerated as `369B:0044`, returned the captured frame
 above, and reported 32% while discharging with firmware 1.0.55. The device was not tested below
 25% or with the other product IDs from the official table. Wired mode was captured on the same mouse
-and firmware as `369B:0043`: it reported 60% while charging in the captured frame above. Synthetic
-regression cases cover charging at 0% and 100%, invalid masked percentages, zero status with stale
-data, unknown transports, and continuation of the stable key across receiver and cable modes.
+and firmware as `369B:0043`: the official L8 Driver displayed its cable and charging icons, while
+the battery history repeatedly showed an immediate, sustained jump to about 60% that disappeared
+when switched back to NearLink. Synthetic regression cases cover wired charging with low-bit values
+0 and 100, wired non-charging replies, invalid masked percentages, zero status with stale data,
+unknown transports, and continuation of the stable key across receiver and cable modes.

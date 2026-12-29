@@ -122,14 +122,19 @@ int main() {
     Connected(0x0044, captured, 32);
     CHECK(productReads == 1);
 
-    current = "captured wired charging reply reports 60% over USB cable";
+    current = "captured wired charging reply does not expose its fixed 60 field as a level";
     const std::vector<BYTE> wiredCapture = {
         0xA1, 0x50, 0x02, 0x03, 0x0D, 0x02, 0x04, 0x25, 0xBC, 0x44, 0x03, 0x04,
         0x02, 0x06, 0x04, 0x01, 0x00, 0x37, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
         0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
     };
-    std::wstring wiredKey = Connected(0x0043, wiredCapture, 60, L"USB cable", true);
+    std::wstring wiredKey = Connected(0x0043, wiredCapture, -1, L"USB cable", true);
     CHECK(wiredKey == L"machenike:l8max");
+
+    current = "wired mode without the charging flag still reports its level";
+    auto wiredDischarging = ValidReply(44);
+    wiredDischarging[2] = 0x02;
+    Connected(0x0043, wiredDischarging, 44, L"USB cable", false);
 
     current = "PID 0043 is the same L8 Max identity across enumeration changes";
     std::wstring key44 = Connected(0x0044, ValidReply(44), 44);
@@ -143,15 +148,15 @@ int main() {
     Connected(0x0044, ValidReply(0), 0);
     Connected(0x0044, ValidReply(100), 100);
 
-    current = "wired charging flag combines with zero and full percentages";
+    current = "wired charging never exposes its low-bit value, including 0 and 100";
     auto zeroCharging = ValidReply(0);
     zeroCharging[2] = 0x02;
     zeroCharging[8] = 0x80;
-    Connected(0x0043, zeroCharging, 0, L"USB cable", true);
+    Connected(0x0043, zeroCharging, -1, L"USB cable", true);
     auto fullCharging = ValidReply(0);
     fullCharging[2] = 0x02;
     fullCharging[8] = 0xE4;
-    Connected(0x0043, fullCharging, 100, L"USB cable", true);
+    Connected(0x0043, fullCharging, -1, L"USB cable", true);
 
     current = "missing product string gets a stable display name";
     auto ctx = Context();
@@ -261,5 +266,5 @@ int main() {
         std::printf("Machenike L8 Max: %d failed checks\n", failures);
         return 1;
     }
-    std::puts("Machenike L8 Max driver tests passed (capture, PID switch, table, validation, conflicts, bounds).");
+    std::puts("Machenike L8 Max driver tests passed (captures, wired charging, PID switch, table, validation, conflicts, bounds).");
 }
